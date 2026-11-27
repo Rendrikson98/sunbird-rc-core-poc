@@ -70,7 +70,12 @@ export class CredentialsController {
     type: GetCredentialByIdResponseDTO,
     description: 'Returns a credential with the given id',
   })
-  getCredentialById(@Param('id') id: string, @Req() req: Request) {
+  getCredentialById(
+    @Param('id') id: string,
+    @Req() req: Request,
+    // Fastify reply; only used to set the Content-Type of rendered output
+    @Res({ passthrough: true }) res?: { header: (k: string, v: string) => unknown }
+  ) {
     const accept: string = req.headers['accept']?.trim() || 'application/json';
     const requestedTemplateId: string = req.headers['templateid'] as string;
     const externalTemplate: string = req.headers['template'] as string;
@@ -101,6 +106,12 @@ export class CredentialsController {
         break;
       case 'image/svg+xml':
         output = RENDER_OUTPUT.QR;
+    }
+    if (output === RENDER_OUTPUT.PDF || output === RENDER_OUTPUT.HTML) {
+      res?.header('Content-Type', output === RENDER_OUTPUT.PDF ? 'application/pdf' : 'text/html; charset=utf-8');
+      // optional per-request base for the validation link/QR printed by the template
+      const validationBase = req.headers['validationurl'] as string;
+      return this.credentialsService.getCredentialById(id, requestedTemplateId, externalTemplate, output, validationBase);
     }
     return this.credentialsService.getCredentialById(id, requestedTemplateId, externalTemplate, output);
   }

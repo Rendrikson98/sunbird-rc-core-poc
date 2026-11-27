@@ -108,7 +108,8 @@ export class CredentialsService {
     id: string,
     templateId: string = null,
     externalTemplate: string = null,
-    output: string = 'json' // : Promise<W3CCredential>
+    output: string = 'json', // : Promise<W3CCredential>
+    validationBase: string = null
   ) {
     const credential = await this.prisma.verifiableCredentials.findUnique({
       where: { id: id },
@@ -138,13 +139,15 @@ export class CredentialsService {
         template = externalTemplate || (await this.schemaUtilsService.getTemplateById(templateId))?.template;
         return this.renderingUtilsService.renderAsPDF(
           res as W3CCredential,
-          template
+          template,
+          validationBase
         );
       case RENDER_OUTPUT.HTML:
         template = externalTemplate || (await this.schemaUtilsService.getTemplateById(templateId))?.template;
         return await this.renderingUtilsService.compileHBSTemplate(
           res as W3CCredential,
-          template
+          template,
+          validationBase
         );
       case RENDER_OUTPUT.STRING:
         return JSON.stringify(res);
