@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../utils/prisma.service';
 import { resolveSelfContainedDidToJwk } from '../utils/self-contained-did.util';
+import { toLowS } from '../utils/low-s.util';
 import { VaultService } from '../utils/vault.service';
 import { DidService } from '../did/did.service';
 import { Identity } from '@prisma/client';
@@ -134,11 +135,11 @@ export class JwtSignerService {
     const { kid, privateJwk } = await this.ensureES256Key(signerDID);
     try {
       const key = await jose.importJWK(privateJwk, ES256);
-      return await new jose.CompactSign(
-        new TextEncoder().encode(JSON.stringify(payload)),
-      )
-        .setProtectedHeader({ ...header, alg: ES256, kid })
-        .sign(key);
+      return toLowS(
+        await new jose.CompactSign(new TextEncoder().encode(JSON.stringify(payload)))
+          .setProtectedHeader({ ...header, alg: ES256, kid })
+          .sign(key),
+      );
     } catch (err) {
       Logger.error('Error signing JWT:', err);
       throw new InternalServerErrorException('Error signing JWT');

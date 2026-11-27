@@ -57,6 +57,15 @@ export class PopService {
       // exactly what lets a wallet mint a credential subject-bound to a third
       // party. Mirrors the same check in oid4vp.service.ts's holder-binding
       // verification at presentation time.
+      if (holderJwk && header.kid && !(header.kid as string).startsWith('did:')) {
+        // e.g. walt.id wallet-api 1.2.0: kid = JWK thumbprint alongside jwk.
+        return {
+          valid: false,
+          error:
+            'proof header has both kid and jwk; OID4VCI 1.0 Appendix F.1 allows only one ' +
+            '(send jwk alone, or kid as a DID URL)',
+        };
+      }
       if (holderJwk && holderDid) {
         if (isSelfContainedDid(holderDid)) {
           if (!jwkPublicKeyEquals(resolveSelfContainedDidToJwk(holderDid), holderJwk)) {
@@ -65,7 +74,9 @@ export class PopService {
         } else {
           return {
             valid: false,
-            error: 'inline jwk header not permitted alongside a registry-resolved holder DID',
+            error:
+              `inline jwk header not permitted when kid/iss names a non-self-contained DID (${holderDid}); ` +
+              'send jwk alone, or use did:jwk/did:key',
           };
         }
       }

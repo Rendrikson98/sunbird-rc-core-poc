@@ -3,7 +3,7 @@ import { PopService } from './pop.service';
 
 const AUD = 'https://issuer.example';
 const NONCE = 'n1';
-const INLINE_ERR = 'inline jwk header not permitted alongside a registry-resolved holder DID';
+const INLINE_ERR = 'inline jwk header not permitted when kid/iss names a non-self-contained DID (did:rcw:123)';
 
 describe('PopService.verifyJwtProof', () => {
   const identityMock = { resolveDID: jest.fn() };
@@ -57,6 +57,18 @@ describe('PopService.verifyJwtProof', () => {
     const r = await service.verifyJwtProof(await sign({ iss: 'did:rcw:123' }), { audience: AUD, nonce: NONCE });
     expect(r.valid).toBe(false);
     expect(r.error).toContain(INLINE_ERR);
+  });
+
+  it('names the real rule when kid (a thumbprint, not a DID) comes with jwk', async () => {
+    const thumb = await jose.calculateJwkThumbprint(publicJwk);
+    const proof = await new jose.SignJWT({ aud: AUD, nonce: NONCE })
+      .setProtectedHeader({ typ: 'openid4vci-proof+jwt', alg: 'ES256', jwk: publicJwk, kid: thumb })
+      .sign(privateKey);
+    const r = await service.verifyJwtProof(proof, { audience: AUD, nonce: NONCE });
+    expect(r.valid).toBe(false);
+    expect(r.error).toContain('both kid and jwk');
+    expect(r.error).toContain('Appendix F.1');
+    expect(r.error).not.toContain('registry');
   });
 
   it('rejects a wrong nonce', async () => {
