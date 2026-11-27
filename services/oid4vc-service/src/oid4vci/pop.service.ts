@@ -39,9 +39,13 @@ export class PopService {
 
       // Determine holder key: inline JWK, or resolve DID from kid.
       let holderJwk: jose.JWK | undefined = header.jwk as jose.JWK;
+      // OID4VCI 1.0 Appendix F.1: `iss` is the wallet's client_id (e.g.
+      // "eudiw-abca"), not necessarily a DID; only a DID-shaped `iss` names the holder.
       let holderDid: string | undefined = header.kid
         ? (header.kid as string).split('#')[0]
-        : claims.iss;
+        : typeof claims.iss === 'string' && claims.iss.startsWith('did:')
+          ? claims.iss
+          : undefined;
 
       // An inline `jwk` header is self-asserted; if `kid`/`iss` also claims a
       // holder DID, that DID's actual key — not the header — must be trusted.

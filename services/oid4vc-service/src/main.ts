@@ -30,6 +30,17 @@ async function bootstrap() {
   // ambient cookie/session auth — the only credential is a Bearer access token.
   app.enableCors();
 
+  // OID4VCI 1.0 nonce requests are POSTs without a body, but some wallets still
+  // send `Content-Type: application/json`; Fastify's default parser rejects that
+  // empty body with 400 before the route runs. Drop the content type of a
+  // body-less request so no parser runs; malformed JSON is still a 400.
+  app.getHttpAdapter().getInstance().addHook('onRequest', (req, _reply, done) => {
+    const len = req.headers['content-length'];
+    const semCorpo = len === '0' || (len === undefined && !req.headers['transfer-encoding']);
+    if (semCorpo && /application\/json/i.test(req.headers['content-type'] || '')) delete req.headers['content-type'];
+    done();
+  });
+
   // With ENABLE_AUTH=true this exits the process if Keycloak never answers:
   // there is no point serving an offer endpoint we cannot authorise. No-op
   // when the flag is off.

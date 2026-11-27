@@ -85,10 +85,14 @@ export class Oid4vciService {
         // the vc+sd-jwt-only field just above.
         const isMdoc = format === 'mso_mdoc';
         supported[id] = {
-          format,
+          // OID4VCI 1.0 final names the SD-JWT VC format `dc+sd-jwt`; draft-13
+          // wallets (Inji) still expect `vc+sd-jwt`. Internally it stays vc+sd-jwt.
+          format: format === 'vc+sd-jwt' && !this.config.draft13CompatMode ? 'dc+sd-jwt' : format,
           scope: cfg.name,
           cryptographic_binding_methods_supported: ['did:web', 'did:key', 'jwk'],
-          credential_signing_alg_values_supported: isMdoc ? ['ES256'] : ['ES256', 'Ed25519Signature2020'],
+          // OID4VCI 1.0 Appendix A: JOSE formats list JWS algs. The field is OPTIONAL and omitted for
+          // ldp_vc: some 1.0 wallets parse every string as a JOSE alg and then reject any LD suite name.
+          ...(format === 'ldp_vc' ? {} : { credential_signing_alg_values_supported: ['ES256'] }),
           proof_types_supported: { jwt: { proof_signing_alg_values_supported: ['ES256'] } },
           // vct MUST be a URI if it contains a ':', and some wallets resolve
           // EVERY vct as a URL regardless of that spec carve-out, so a bare
@@ -394,7 +398,9 @@ export class Oid4vciService {
     if (!session) throw new BadRequestException('Offer session expired');
 
     // Verify holder proof-of-possession.
-    const proofJwt = body?.proof?.jwt;
+    // draft 13 sends `proof`; OID4VCI 1.0 final sends `proofs: { jwt: [...] }`.
+    // shortcut: only the first proof is used (no batch issuance), upgrade if batch is needed.
+    const proofJwt = body?.proof?.jwt ?? body?.proofs?.jwt?.[0];
     if (!proofJwt) throw new BadRequestException('Missing proof.jwt');
     // Nonce inside the proof must be a live, single-use c_nonce.
     const proofClaims = this.decodeJwtClaims(proofJwt);
@@ -433,7 +439,8 @@ export class Oid4vciService {
       popResult.holderJwk,
       popResult.holderKid,
     );
-    return { credential, c_nonce: await this.issueNonce(), format: session.format };
+    // OID4VCI 1.0 final (§8.3) returns `credentials`; `credential`/`format` stay for draft-13 wallets.
+    return { credentials: [{ credential }], credential, c_nonce: await this.issueNonce(), format: session.format };
   }
 
   async deferred(authHeader: string | undefined, body: Record<string, any>) {
