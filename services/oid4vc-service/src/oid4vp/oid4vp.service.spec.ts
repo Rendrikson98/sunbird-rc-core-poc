@@ -83,6 +83,19 @@ describe('Oid4vpService request-object modes', () => {
     expect(obj.contentType).toBe('application/json');
     expect(obj.body.client_id).toBe('redirect_uri:https://verifier.example/vp/response');
     expect(obj.body).not.toHaveProperty('client_id_scheme');
+
+    // by-value form: same request, no request_uri (redirect_uri: forbids a JAR)
+    const q = new URLSearchParams((created as any).qr_data_by_value.split('?')[1]);
+    expect(q.has('request_uri')).toBe(false);
+    expect(q.get('client_id')).toBe(obj.body.client_id);
+    expect(q.get('nonce')).toBe(obj.body.nonce);
+    expect(q.get('state')).toBe(obj.body.state);
+    expect(JSON.parse(q.get('dcql_query') as string)).toEqual(dcqlQuery);
+  });
+
+  it('signed mode does not offer a by-value link', async () => {
+    process.env.VERIFIER_DID = 'did:web:verifier.example';
+    expect(await makeService().createRequest({ dcql_query: dcqlQuery })).not.toHaveProperty('qr_data_by_value');
   });
 
   it('legacy mode (OID4VP_LEGACY_CLIENT_ID_SCHEME=true): bare client_id + client_id_scheme, unsigned', async () => {

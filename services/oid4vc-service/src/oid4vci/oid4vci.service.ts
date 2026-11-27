@@ -119,6 +119,17 @@ export class Oid4vciService {
               ? {}
               : {
                   credential_definition: {
+                    // OID4VCI 1.0 Appendix A.1.2: ldp_vc REQUIRES @context (jwt_vc_json
+                    // does not have it); wallets validating the schema (e.g. Credo)
+                    // otherwise drop the configuration. Same contexts as issuance.
+                    ...(format === 'ldp_vc'
+                      ? {
+                          '@context': [
+                            'https://www.w3.org/2018/credentials/v1',
+                            `${this.config.publicUrl}/contexts/${encodeURIComponent(cfg.name)}`,
+                          ],
+                        }
+                      : {}),
                     type: ['VerifiableCredential', cfg.name],
                   },
                 }),

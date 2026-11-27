@@ -175,7 +175,15 @@ export class Oid4vpService {
       clientId,
     )}&request_uri=${encodeURIComponent(requestUri)}`;
 
-    return { transaction_id: id, request_uri: requestUri, qr_data: link };
+    if (mode !== 'unsigned') return { transaction_id: id, request_uri: requestUri, qr_data: link };
+    // OID4VP 1.0: a `request_uri` points to a JAR (RFC 9101, a JWT), but the
+    // redirect_uri: prefix forbids signing — so a spec-conformant wallet (e.g.
+    // Credo / oid4vc-ts) rejects this request by reference. Also offer it by
+    // value; qr_data keeps the by-reference form existing wallets rely on.
+    const params = new URLSearchParams(
+      Object.entries(payload).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]),
+    );
+    return { transaction_id: id, request_uri: requestUri, qr_data: link, qr_data_by_value: `openid4vp://?${params}` };
   }
 
   async getRequestObject(id: string): Promise<{ mode: VpRequestMode; body: any; contentType: string }> {

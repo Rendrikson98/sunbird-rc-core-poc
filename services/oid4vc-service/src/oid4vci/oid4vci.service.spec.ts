@@ -78,6 +78,11 @@ describe('Oid4vciService 1.0 final / draft-13 compatibility', () => {
       expect(supported['did:schema:sd'].vct).toBeDefined();
       expect(supported['did:schema:ldp'].format).toBe('ldp_vc');
       expect(supported['did:schema:ldp'].credential_definition).toBeDefined();
+      // OID4VCI 1.0 Appendix A.1.2: ldp_vc requires @context, as plain URL strings
+      const ctx = supported['did:schema:ldp'].credential_definition['@context'];
+      expect(ctx[0]).toBe('https://www.w3.org/2018/credentials/v1');
+      expect(ctx.every((c: unknown) => typeof c === 'string')).toBe(true);
+      expect(supported['did:schema:sd'].credential_definition).toBeUndefined();
       // signing algs: omitted (OPTIONAL) for ldp_vc, JWS alg for SD-JWT
       expect(supported['did:schema:ldp'].credential_signing_alg_values_supported).toBeUndefined();
       expect(supported['did:schema:sd'].credential_signing_alg_values_supported).toEqual(['ES256']);
