@@ -37,3 +37,9 @@ services:
     image: sunbird-rc-credential:local
     environment:
       - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD}@db:5432/credential
+      # base of the validation link/QR printed on rendered PDFs; the id is appended
+      # (or replaces {id}). A request can override it with the `validationurl` header.
+      - CREDENTIAL_VALIDATION_URL=${CREDENTIAL_VALIDATION_URL-http://localhost:5050/validar-diploma.html?id=}
+
+  oid4vc-service:
+    image: sunbird-rc-oid4vc-service:local

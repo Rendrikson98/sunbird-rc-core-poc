@@ -191,6 +191,9 @@ $COMPOSE up -d credential
 wait_container credential 30
 wait_http credential "http://localhost:3000/health" 30
 
+# SKIP_REGISTRY=1: stop after the Node V2 services (used by start-local-stack.sh,
+# which needs neither claim-ms nor the Java registry)
+if [[ "${SKIP_REGISTRY:-}" != "1" ]]; then
 # ── 11. Claim-ms ───────────────────────────────────────────────────────────────
 info "Starting claim-ms..."
 $COMPOSE up -d claim-ms
@@ -209,6 +212,7 @@ for i in $(seq 1 40); do
     sleep 5
     [[ $i -eq 40 ]] && warn "Registry health check timed out. Check: docker compose logs registry"
 done
+fi
 
 # ── Done ───────────────────────────────────────────────────────────────────────
 echo ""
