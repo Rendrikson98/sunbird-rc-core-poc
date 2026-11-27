@@ -195,10 +195,15 @@ export class StatusListService {
   }
 
   private async signList(skeleton: any, issuer: string) {
+    // Sign without the `proof: {}` placeholder, or the signer appends to it ([{}, proof]).
+    const { proof: _placeholder, ...unsigned } = skeleton;
     const signed = (await this.identityUtilsService.signVC(
-      skeleton as CredentialPayload,
+      unsigned as CredentialPayload,
       issuer
     )) as any;
+    // The signer adds the suite context (ed25519-2020) to @context; without it the stored
+    // list does not verify for anyone outside this service.
+    if (signed?.['@context']) skeleton['@context'] = signed['@context'];
     return signed?.proof;
   }
 

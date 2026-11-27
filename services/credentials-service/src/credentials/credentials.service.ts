@@ -197,7 +197,10 @@ export class CredentialsService {
           credential: credToVerify,
           purpose: new AssertionProofPurpose(),
           suite: [suite],
-          documentLoader: this.getDocumentLoader(did)
+          documentLoader: this.getDocumentLoader(did),
+          // @digitalbazaar/vc throws without checkStatus when credentialStatus is present;
+          // revocation is checked below by checkStatusList, so this only checks the proof.
+          checkStatus: async () => ({ verified: true }),
         });
       }
       if(!results?.verified) {
